@@ -1,0 +1,15 @@
+#!/bin/bash
+set -e
+
+ip link set lo up
+ip link set eth0 up
+ip -4 addr flush dev eth0
+
+mkdir -p /run/wpa_supplicant
+
+cp /shared/cnsa2-openssl.cnf /etc/cnsa2-openssl.cnf
+cp /shared/wpa_supplicant-cnsa2.conf /etc/wpa_supplicant-cnsa2.conf
+chmod 600 /etc/wpa_supplicant-cnsa2.conf
+
+# Background launcher: waits for radius CA cert, authenticates via CNSA 2.0 EAP-TTLS, then requests DHCP
+nohup /bin/bash /shared/nac-client-dhcp.sh >/tmp/nac-client-dhcp.log 2>&1 &

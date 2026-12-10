@@ -1,0 +1,9 @@
+# Sensitive keys, certificates, and environment files
+*.key
+*.crt
+*.csr
+*.srl
+*.pem
+.env
+*.log
+__pycache__/

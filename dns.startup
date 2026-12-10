@@ -1,0 +1,10 @@
+#!/bin/bash
+set -e
+
+ip link set lo up
+ip link set eth0 up
+ip addr replace 10.34.10.53/24 dev eth0
+ip route replace default via 10.34.10.1
+
+mkdir -p /etc/dns
+nohup dotnet /opt/technitium/dns/DnsServerApp.dll /etc/dns >/tmp/technitium.log 2>&1 &

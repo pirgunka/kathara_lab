@@ -1,0 +1,42 @@
+#!/bin/bash
+set -e
+
+ip link set lo up
+ip link set eth0 up
+ip link set eth1 up
+ip link set eth2 up
+
+# VLAN 10 (Webserver/DNS/Client), VLAN 40 (NAC Client), VLAN 50 (RADIUS)
+ip addr replace 10.34.10.1/24 dev eth0
+ip addr replace 10.34.40.1/24 dev eth1
+ip addr replace 10.34.50.1/24 dev eth2
+
+sysctl -w net.ipv4.ip_forward=1 >/dev/null 2>&1 || true
+
+# DHCP server for VLAN 40 (NAC Client gets 10.34.40.x + DNS 10.34.10.53)
+cat > /etc/dnsmasq.d/vlan40.conf <<'EOF'
+interface=eth1
+bind-interfaces
+dhcp-range=10.34.40.100,10.34.40.200,255.255.255.0,12h
+dhcp-option=3,10.34.40.1
+dhcp-option=6,10.34.10.53
+EOF
+dnsmasq --conf-dir=/etc/dnsmasq.d
+
+# Wired 802.1X Authenticator (hostapd) forwarding EAPOL to FreeRADIUS 10.34.50.2
+cat > /etc/hostapd-wired.conf <<'EOF'
+interface=eth1
+driver=wired
+logger_stdout=-1
+logger_stdout_level=2
+ieee8021x=1
+eap_reauth_period=3600
+use_pae_group_addr=1
+own_ip_addr=10.34.50.1
+nas_identifier=kathara-nac
+auth_server_addr=10.34.50.2
+auth_server_port=1812
+auth_server_shared_secret=CHANGE_ME_RADIUS_SECRET
+EOF
+
+hostapd -B /etc/hostapd-wired.conf >/tmp/hostapd-nac.log 2>&1

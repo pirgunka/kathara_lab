@@ -1,0 +1,12 @@
+#!/bin/bash
+set -e
+
+service openvswitch-switch start
+
+ovs-vsctl --may-exist add-br br0
+ovs-vsctl set bridge br0 fail-mode=standalone
+
+for iface in eth0 eth1 eth2 eth3; do
+    ip link set "$iface" up
+    ovs-vsctl --may-exist add-port br0 "$iface" tag=10
+done
